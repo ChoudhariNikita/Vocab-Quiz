@@ -4,14 +4,20 @@ const quiz_box = document.querySelector(".quiz_box");
 const result_box = document.querySelector(".result_box");
 const option_list = document.querySelector(".option_list");
 const time_line = document.querySelector("header .time_line");
+const timeText = document.querySelector(".timer .time_left_txt");
+const timeCount = document.querySelector(".timer .timer_sec");
 
 let coinCount = 0; // Initialize the coin count
+let totalTestTime = 15 * 60; // 15 minutes in seconds
+let remainingTime = totalTestTime;
+let testTimer = null;
 
 // If startQuiz button clicked
 start_btn.onclick = () => {
   quiz_box.classList.add("activeQuiz"); // Show quiz box
   showQuetions(0); // Call showQuestions function
   queCounter(1); // Pass 1 parameter to queCounter
+  startTestTimer(); // Start the 15-minute timer
 };
 
 let timeValue = 15;
@@ -33,11 +39,12 @@ restart_quiz.onclick = () => {
   que_numb = 1;
   userScore = 0;
   coinCount = 0;
+  remainingTime = totalTestTime;
   document.getElementById("coin-count").textContent = "0"; // Reset coin display
   showQuetions(que_count); // Call showQuestions function
   queCounter(que_numb); // Pass que_numb value to queCounter
-  clearInterval(counter); // Clear counter
-  clearInterval(counterLine); // Clear counterLine
+  clearInterval(testTimer); // Clear previous timer
+  startTestTimer(); // Start new timer
 };
 
 // If quitQuiz button clicked
@@ -111,7 +118,7 @@ function optionSelected(answer) {
     answer.classList.add("correct"); // Add green color to correct selected option
     answer.insertAdjacentHTML(
       "beforeend",
-      '<div class="coin-icon">+1 coins</div>'
+      '<div class="coin-icon">+1 coin</div>'
     ); // Add coin icon to correct selected option
     console.log("Correct Answer");
     console.log("Your correct answers = " + userScore);
@@ -129,7 +136,7 @@ function optionSelected(answer) {
         option_list.children[i].setAttribute("class", "option correct"); // Add green color to matched option
         option_list.children[i].insertAdjacentHTML(
           "beforeend",
-          '<div class="coin-icon">+1 coins</div>'
+          '<div class="coin-icon">+1 coin</div>'
         ); // Add coin icon to matched option
         console.log("Auto selected correct answer.");
       }
@@ -152,40 +159,40 @@ function optionSelected(answer) {
 }
 
 function showResult() {
+  clearInterval(testTimer); // Clear the test timer
   quiz_box.classList.remove("activeQuiz"); // Hide quiz box
   result_box.classList.add("activeResult"); // Show result box
   const scoreText = result_box.querySelector(".score_text");
 
-  // Modify the scoreText to include the earned coin count
-  let scoreTag = "";
-  if (userScore > 3) {
-    scoreTag =
-      "<span>and congrats! 🎉, You got <p>" +
-      userScore +
-      "</p> out of <p>" +
-      questions.length +
-      '</p>. You earned <span class="coins">' +
-      coinCount +
-      " coins</span>.</span>";
-  } else if (userScore > 1) {
-    scoreTag =
-      "<span>and nice 😎, You got <p>" +
-      userScore +
-      "</p> out of <p>" +
-      questions.length +
-      '</p>. You earned <span class="coins">' +
-      coinCount +
-      " coins</span>.</span>";
-  } else {
-    scoreTag =
-      "<span>and sorry 😐, You got only <p>" +
-      userScore +
-      "</p> out of <p>" +
-      questions.length +
-      '</p>. <br> You earned <span class="coins"> <p>' +
-      coinCount +
-      "</p> coins</span>.</span>";
-  }
+  // Calculate percentage
+  const percentage = Math.round((userScore / questions.length) * 100);
+
+  // Clear and display results with proper formatting
+  let scoreTag = `
+    <div class="result-details">
+      <p class="result-title">Quiz Results</p>
+      <div class="score-item">
+        <span class="label">Total Questions:</span>
+        <span class="value">${questions.length}</span>
+      </div>
+      <div class="score-item">
+        <span class="label">Correct Answers:</span>
+        <span class="value correct-val">${userScore}</span>
+      </div>
+      <div class="score-item">
+        <span class="label">Wrong Answers:</span>
+        <span class="value wrong-val">${questions.length - userScore}</span>
+      </div>
+      <div class="score-item">
+        <span class="label">Percentage:</span>
+        <span class="value">${percentage}%</span>
+      </div>
+      <div class="score-item highlight">
+        <span class="label">Coins Earned:</span>
+        <span class="value coins-val">${coinCount}</span>
+      </div>
+    </div>
+  `;
 
   scoreText.innerHTML = scoreTag;
 }
@@ -220,4 +227,35 @@ function shuffleArray(array) {
     [array[i], array[j]] = [array[j], array[i]]; // Swap elements
   }
   return array;
+}
+
+// Start 15-minute test timer
+function startTestTimer() {
+  remainingTime = totalTestTime;
+  updateTimerDisplay();
+  
+  testTimer = setInterval(() => {
+    remainingTime--;
+    updateTimerDisplay();
+    
+    if (remainingTime <= 0) {
+      clearInterval(testTimer);
+      timeText.textContent = "Time Up!";
+      autoSubmitQuiz(); // Auto submit when time is up
+    }
+  }, 1000);
+}
+
+// Update timer display in MM:SS format
+function updateTimerDisplay() {
+  const minutes = Math.floor(remainingTime / 60);
+  const seconds = remainingTime % 60;
+  const displaySeconds = seconds < 10 ? "0" + seconds : seconds;
+  timeCount.textContent = minutes + ":" + displaySeconds;
+}
+
+// Auto submit quiz when time runs out
+function autoSubmitQuiz() {
+  quiz_box.classList.remove("activeQuiz");
+  showResult();
 }
